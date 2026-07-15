@@ -109,3 +109,16 @@
  - Rotate the AntiCaptcha API key if it was ever shared insecurely.
 
 ========================================================================
+
+STOP the scraper (the ONLY way it stops)
+docker compose down
+ 
+START it again
+docker compose up -d
+ 
+RESTART (stop + start in one, e.g. if it's stuck)
+docker compose restart
+ 
+STATUS — is it running?
+docker compose ps
+ 

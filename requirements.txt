@@ -1,5 +1,9 @@
 flask>=3.0.0
 requests>=2.31.0
 camoufox[geoip]>=0.4.0
+# Newer Playwright sends an "isMobile" viewport property that camoufox's
+# patched Firefox doesn't understand -> Browser.setDefaultViewport error.
+# Pin to the version camoufox was built/tested against.
+playwright==1.49.1
 anticaptchaofficial>=1.0.0
 python-dotenv>=1.0.0

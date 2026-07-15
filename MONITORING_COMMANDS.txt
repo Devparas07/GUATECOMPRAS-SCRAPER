@@ -1,0 +1,120 @@
+========================================================================
+ GUATECOMPRAS SCRAPER — DAILY MONITORING COMMANDS
+========================================================================
+ Run these on the Vultr server (SSH in first).
+ Always start by moving into the project folder:
+
+     cd /root/scraper
+
+========================================================================
+ 1. IS IT RUNNING?  (quick health check)
+========================================================================
+
+   docker compose ps
+       -> Look for STATUS = "Up" and "(healthy)".
+          If it says "Restarting" repeatedly, something is crashing —
+          check the logs (section 2).
+
+   # Check from INSIDE the server (localhost = the Vultr server itself):
+   curl http://localhost:5000/health
+       -> Should return: {"status":"running"}
+
+   # Check from OUTSIDE (your PC / n8n) — use the Vultr public IP:
+   curl http://YOUR_VULTR_IP:5000/health
+       -> Should also return: {"status":"running"}
+          (Replace YOUR_VULTR_IP with your server's IP. It's static —
+           it does not change on reboot.)
+
+
+========================================================================
+ 2. VIEW LOGS  (what is the script doing / why did it fail?)
+========================================================================
+
+   docker compose logs -f
+       -> Live logs, streams in real time. Press Ctrl+C to exit
+          (this does NOT stop the container, only stops watching).
+
+   docker compose logs --tail 100
+       -> Last 100 lines only (quick look, no live stream).
+
+   docker compose logs --since 1h
+       -> Everything from the last hour.
+
+
+========================================================================
+ 3. RESTART / STOP / START
+========================================================================
+
+   docker compose restart
+       -> Manual restart (use if it's stuck but not crashed).
+
+   docker compose down
+       -> STOPS the scraper completely. This is the ONLY way it stops.
+          It will NOT come back until you start it again.
+
+   docker compose up -d
+       -> Start it again (detached / background).
+
+
+========================================================================
+ 4. UPDATE AFTER A CODE CHANGE  (you pushed new code to GitHub)
+========================================================================
+
+   git pull
+   docker compose up -d --build
+       -> Pulls latest code and rebuilds. No manual restart needed.
+
+
+========================================================================
+ 5. SERVER RESOURCE CHECKS  (is the VPS healthy?)
+========================================================================
+
+   docker stats --no-stream
+       -> CPU + memory used by the container right now.
+
+   df -h
+       -> Disk space. Watch this — downloaded_docs grows over time.
+          If disk is nearly full, clean old downloads (section 6).
+
+   free -h
+       -> RAM usage on the whole server.
+
+
+========================================================================
+ 6. CHECK / CLEAN DOWNLOADED FILES
+========================================================================
+
+   du -sh downloaded_docs
+       -> Total size of all downloaded documents.
+
+   ls -lh downloaded_docs
+       -> List the per-NOG folders.
+
+   # To delete downloads for one NOG (replace 12345678):
+   rm -rf downloaded_docs/12345678
+
+
+========================================================================
+ QUICK DAILY ROUTINE (copy-paste all four)
+========================================================================
+
+   cd /root/scraper
+   docker compose ps
+   curl http://localhost:5000/health
+   df -h | head -2
+
+========================================================================
+ ONE-TIME: open port 5000 so n8n can reach it from outside
+========================================================================
+
+   ufw allow 5000/tcp
+
+ Then call the scraper from n8n / your PC using:
+
+   http://YOUR_VULTR_IP:5000/scrape     (POST, body: {"nog_id":"..."})
+   http://YOUR_VULTR_IP:5000/health     (GET)
+
+ The Vultr IP is static — it stays the same across reboots and
+ restarts, so this URL will not change unless you rebuild the server.
+
+========================================================================

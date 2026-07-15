@@ -1,0 +1,21 @@
+services:
+  scraper:
+    build: .
+    container_name: guatecompras-scraper
+    restart: unless-stopped        # <-- runs forever; restarts on crash AND on server reboot.
+                                   #     Stops ONLY when you run `docker compose down`.
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      - DOWNLOAD_DIR=/app/downloaded_docs
+    volumes:
+      # Downloaded documents persist on the host even if the container is rebuilt.
+      - ./downloaded_docs:/app/downloaded_docs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

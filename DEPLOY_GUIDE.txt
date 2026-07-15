@@ -1,0 +1,111 @@
+========================================================================
+ GUATECOMPRAS SCRAPER — FULL DEPLOYMENT GUIDE
+========================================================================
+ This is the ONE-TIME setup to get the scraper running on Vultr.
+ For day-to-day checks, see MONITORING_COMMANDS.txt.
+
+ Overview of what you'll do:
+   PART A — push the code to GitHub (from your Windows PC)
+   PART B — set up the Vultr server and run it
+   PART C — connect n8n to it
+
+========================================================================
+ PART A — PUSH CODE TO GITHUB  (do this on your Windows PC, once)
+========================================================================
+
+ 1. Create a new EMPTY repository on github.com
+    (no README, no .gitignore — just empty).
+
+ 2. In this project folder, open a terminal (Git Bash) and run:
+
+        git init
+        git add .
+        git commit -m "Dockerized scraper with auto-restart"
+        git branch -M main
+        git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
+        git push -u origin main
+
+ NOTE: your real .env is NOT uploaded (it's git-ignored). Only
+ .env.example goes to GitHub. Your API key stays private.
+
+========================================================================
+ PART B — SET UP THE VULTR SERVER  (do this once, via SSH)
+========================================================================
+
+ 1. SSH into the server:
+
+        ssh root@YOUR_VULTR_IP
+
+ 2. Install Docker (skip if already installed):
+
+        curl -fsSL https://get.docker.com | sh
+
+ 3. Clone your code from GitHub:
+
+        cd /root
+        git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git scraper
+        cd scraper
+
+ 4. Create the .env file on the server (it's NOT in GitHub):
+
+        cp .env.example .env
+        nano .env
+            -> paste your real ANTICAPTCHA_API_KEY, then save
+               (Ctrl+O, Enter, Ctrl+X)
+
+ 5. Open the port so n8n can reach it:
+
+        ufw allow 5000/tcp
+
+ 6. Build and start (runs forever from here):
+
+        docker compose up -d --build
+
+    First build takes ~5-10 min (it downloads Firefox + camoufox).
+    This is normal and only happens once.
+
+ 7. Confirm it's running:
+
+        docker compose ps                     (should say "Up (healthy)")
+        curl http://localhost:5000/health     (should return running)
+
+========================================================================
+ PART C — CONNECT n8n  (n8n is hosted on Hostinger — works fine)
+========================================================================
+
+ In your n8n HTTP Request node:
+
+        Method : POST
+        URL    : http://YOUR_VULTR_IP:5000/scrape
+        Header : Content-Type: application/json
+        Body   : { "nog_id": "12345678" }
+
+ The Vultr IP is STATIC — it does not change on reboot or restart,
+ so this URL stays valid.
+
+========================================================================
+ WHEN YOU CHANGE THE CODE LATER
+========================================================================
+
+ On your Windows PC:
+        git add .
+        git commit -m "describe the change"
+        git push
+
+ On the Vultr server:
+        cd /root/scraper
+        git pull
+        docker compose up -d --build
+
+========================================================================
+ KEY REMINDERS
+========================================================================
+
+ - "restart: unless-stopped" means the scraper auto-restarts on crash
+   AND on server reboot. It stops ONLY when you run: docker compose down
+
+ - The .env file lives ONLY on the server (and your PC). NEVER commit it.
+
+ - Rotate the AntiCaptcha API key if it was ever shared insecurely.
+
+========================================================================

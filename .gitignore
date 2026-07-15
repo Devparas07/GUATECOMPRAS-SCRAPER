@@ -1,0 +1,23 @@
+# Secrets — never commit
+.env
+
+# Downloaded documents (regenerated at runtime)
+downloaded_docs/
+
+# The corrupted WhatsApp download and the base64 transfer file
+final12 (1).py
+final12_b64_urlsafe.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
